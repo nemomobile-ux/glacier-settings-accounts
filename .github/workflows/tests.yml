@@ -1,0 +1,19 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  tests:
+    uses: nemomobile-ux/.github/.github/workflows/build-test.yml@v2
+    with:
+      package: glacier-settings-accounts
+      # Only the tests need Qt Quick Test and its QML modules
+      extra-packages: >-
+        cmake(Qt6QuickTest) qt6-declarative-imports
+      plain: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON
+        cmake --build build
+        ctest --test-dir build --output-on-failure
