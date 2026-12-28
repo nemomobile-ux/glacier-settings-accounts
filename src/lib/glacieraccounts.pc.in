@@ -1,0 +1,11 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+exec_prefix=${prefix}
+libdir=${prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@/glacier-accounts
+
+Name: glacieraccounts
+Description: Glacier Accounts QML/C++ library
+Version: @PROJECT_VERSION@
+Requires: Qt6Core Qt6Qml accounts-qt6 libsignon-qt6
+Libs: -L${libdir} -lglacieraccounts
+Cflags: -I${includedir}
