@@ -594,13 +594,15 @@ bool AccountModel::accountHasServiceOfTypeEnabled(int accountId, const QString &
 void AccountModel::populate()
 {
     Q_D(AccountModel);
-    Accounts::AccountIdList idList = d->manager->accountList();
+    const Accounts::AccountIdList idList = d->manager->accountList();
+    beginResetModel();
     foreach (Accounts::AccountId id, idList) {
         Accounts::Account *account = Accounts::Account::fromId(d->manager, id, this);
         addedAccount(account);
         DisplayData *data = new DisplayData(this, account);
         insertAccountSorted(data, account, &d->accountsList, &d->filteredAccountsList);
     }
+    endResetModel();
 }
 
 void AccountModel::reload(bool emitCountChange)

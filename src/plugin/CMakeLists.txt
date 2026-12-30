@@ -16,6 +16,13 @@ set_target_properties(${PLUGIN_TARGET} PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/Glacier/Accounts
 )
 
+# Copy qmldir (and qml files) next to plugin for in-build QML import/tests
+add_custom_command(TARGET ${PLUGIN_TARGET} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/qmldir
+        ${CMAKE_CURRENT_BINARY_DIR}/Glacier/Accounts/qmldir
+)
+
 # Install plugin and module metadata
 set(QML_MODULE_DIR ${CMAKE_INSTALL_LIBDIR}/qt6/qml/Glacier/Accounts)
 

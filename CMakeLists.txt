@@ -35,6 +35,20 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_subdirectory(src)
 
+include(CTest)
+if(BUILD_TESTING)
+    find_program(QMLSCENE6 qmlscene6)
+    if(QMLSCENE6)
+        add_test(NAME qml-import
+            COMMAND timeout 10 env
+                QML2_IMPORT_PATH=${CMAKE_BINARY_DIR}/src/plugin
+                LD_LIBRARY_PATH=${CMAKE_BINARY_DIR}/src/lib
+                QT_QPA_PLATFORM=offscreen
+                ${QMLSCENE6} ${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke/import.qml)
+        set_tests_properties(qml-import PROPERTIES PASS_REGULAR_EXPRESSION "IMPORT_OK")
+    endif()
+endif()
+
 configure_package_config_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/cmake/GlacierAccountsConfig.cmake.in
     ${CMAKE_CURRENT_BINARY_DIR}/GlacierAccountsConfig.cmake
