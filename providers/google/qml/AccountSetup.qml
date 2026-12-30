@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2023 Chupligin Sergey (NeoChapay) <neochapay@gmail.com>
+ * Copyright (C) 2023-2025 Chupligin Sergey (NeoChapay) <neochapay@gmail.com>
  *
  * You may use this file under the terms of the BSD license as follows:
  *
@@ -31,43 +31,47 @@
 
 import QtQuick
 import Nemo.Controls
-
 import QtWebEngine
 
-import org.nemomobile.googleauth 1.0
+Item {
+    id: root
 
-Page {
-    id: googleAccountSetupPage
+    signal authCodeReceived(string code)
+    signal authFailed(string error)
 
-    headerTools: HeaderToolsLayout {
-        title: qsTr("Setup google account")
-        showBackButton: true
+    property string redirectUri: "http://127.0.0.1:8080/"
+
+    function openUrl(url) {
+        webView.visible = true
+        webView.url = url
     }
 
-    WebEngineView{
+    WebEngineView {
         id: webView
         anchors.fill: parent
-    }
 
-    Label{
-        id: errorLabel
-        anchors.centerIn: parent
-        visible: !webView.visible
-    }
+        onUrlChanged: {
+            var urlString = url.toString()
+            var isRedirect = urlString.indexOf(root.redirectUri) === 0
+                    || urlString.indexOf("http://127.0.0.1") === 0
+                    || urlString.indexOf("http://localhost") === 0
+            if (!isRedirect)
+                return
 
-    Connections{
-        target: gAuth
-        function onOpenUrl(authUrl) {
-            webView.url = authUrl
+            var codeMatch = urlString.match(/[?&]code=([^&]+)/)
+            if (codeMatch && codeMatch.length > 1) {
+                webView.stop()
+                webView.visible = false
+                root.authCodeReceived(decodeURIComponent(codeMatch[1]))
+                return
+            }
+
+            var errorMatch = urlString.match(/[?&]error=([^&]+)/)
+            if (errorMatch && errorMatch.length > 1) {
+                webView.stop()
+                webView.visible = false
+                root.authFailed(decodeURIComponent(errorMatch[1]))
+            }
         }
-
-        function onError(error) {
-            webView.visible = false
-            errorLabel.text = error
-        }
-    }
-
-    Component.onCompleted: {
-        gAuth.auth();
     }
 }

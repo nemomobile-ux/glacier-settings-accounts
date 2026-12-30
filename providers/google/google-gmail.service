@@ -15,8 +15,9 @@
         <setting name="enabled" type="b">true</setting>
         <setting name="canTransmit" type="b">true</setting>
         <setting name="iconPath" type="s">image://theme/graphic-service-google</setting>
-        <setting name="sync_profile_templates" type="as">["syncemail"]</setting>
+        <setting name="sync_profile_templates" type="as">["google.Mail"]</setting>
         <group name="auth">
+            <setting name="plugin">googleoauth2</setting>
             <setting name="method">oauth2</setting>
             <setting name="mechanism">web_server</setting>
             <group name="oauth2">
@@ -24,7 +25,7 @@
                     <setting name="Host">accounts.google.com</setting>
                     <setting name="AuthPath">o/oauth2/auth?access_type=offline</setting>
                     <setting name="TokenPath">o/oauth2/token</setting>
-                    <setting name="RedirectUri">urn:ietf:wg:oauth:2.0:oob</setting>
+                    <setting name="RedirectUri">http://127.0.0.1</setting>
                     <setting name="ResponseType">code</setting>
                     <setting name="Scope" type="as">["https://www.googleapis.com/auth/userinfo.email","https://mail.google.com/"]</setting>
                     <setting name="Schemes">Bearer</setting>
@@ -37,7 +38,7 @@
            <setting name="username"></setting>
            <setting name="password"></setting>
            <setting name="port">993</setting>
-           <setting name="authentication" type="s">1</setting>
+           <setting name="authentication" type="s">XOAuth2</setting>
            <setting name="encryption" type="s">1</setting>
            <setting name="pushCapable" type="s">1</setting>
            <setting name="baseFolder"></setting>
@@ -53,7 +54,7 @@
            <setting name="smtppassword"></setting>
            <setting name="server">smtp.gmail.com</setting>
            <setting name="port">465</setting>
-           <setting name="authentication" type="s">1</setting>
+           <setting name="authentication" type="s">XOAuth2</setting>
            <setting name="encryption" type="s">1</setting>
            <setting name="servicetype">sink</setting>
            <setting name="acceptUntrustedCertificates" type="b">false</setting>

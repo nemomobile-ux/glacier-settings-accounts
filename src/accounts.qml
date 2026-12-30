@@ -33,7 +33,7 @@
 import QtQuick
 import Nemo.Controls
 
-import org.nemomobile.accounts 1.0
+import Glacier.Accounts 1.0
 
 import "accounts.js" as ACC
 
@@ -94,7 +94,10 @@ Page {
 
                     onClicked: {
                         console.log("remove");
-                        accountManager.removeAccount(accountManager.account(model.accountId))
+                        var acc = accountManager.account(model.accountId)
+                        if (acc) {
+                            acc.remove()
+                        }
                     }
                 }
 

@@ -12,7 +12,10 @@ if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
 endif()
 
 set(QT_MIN_VERSION "6.0.0")
-find_package(Qt6 COMPONENTS Core Qml Quick LinguistTools NetworkAuth REQUIRED)
+find_package(Qt6 COMPONENTS Core Qml Quick LinguistTools REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(ACCOUNTSQT REQUIRED accounts-qt6 IMPORTED_TARGET)
+pkg_check_modules(SIGNONQT REQUIRED libsignon-qt6 IMPORTED_TARGET)
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)

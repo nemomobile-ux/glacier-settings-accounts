@@ -17,6 +17,8 @@ target_link_libraries(${PLUGIN}
     Qt6::Gui
     Qt6::Qml
     Qt6::Quick
+    PkgConfig::ACCOUNTSQT
+    PkgConfig::SIGNONQT
     -lglaciersettings)
 
 install(TARGETS ${PLUGIN}

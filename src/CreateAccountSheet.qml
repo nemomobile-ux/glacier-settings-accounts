@@ -34,7 +34,7 @@ import QtQuick
 import Nemo
 import Nemo.Controls
 
-import org.nemomobile.accounts 1.0
+import Glacier.Accounts 1.0
 
 import "accounts.js" as ACC
 
@@ -47,27 +47,30 @@ Page {
     }
 
     property AccountModel accountModel
-    property var provider: accountModel.provider(selectedProvider)
-    property string selectedProvider
+
+    AccountManager {
+        id: accountManager
+    }
+
+    ProviderModel {
+        id: providerModel
+    }
 
     // Stage one: pick a provider
     ListView {
         anchors.fill: parent
         anchors.margins: Theme.itemSpacingMedium
-        model: AccountProviderModel { }
+        model: providerModel
         delegate: ListViewItemWithActions {
-            icon : ACC.formatIcon(model.providerIcon)
+            icon: ACC.formatIcon(model.providerIcon)
             label: model.providerDisplayName
             onClicked: {
-                sheet.selectedProvider = model.providerName
-                var componentFileName = "file:///usr/share/glacier-settings/plugins/accounts/providers/" + provider.name + "/"  + provider.name + ".qml"
+                var provider = accountManager.provider(model.providerName)
+                var componentFileName = "file:///usr/share/glacier-settings/plugins/accounts/providers/" + model.providerName + "/" + model.providerName + ".qml"
 
                 pageStack.push(Qt.resolvedUrl(componentFileName),
                                { accountModel: accountModel, provider: provider })
-
             }
         }
     }
-
-
 }
