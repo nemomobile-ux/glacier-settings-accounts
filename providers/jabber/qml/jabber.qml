@@ -47,6 +47,13 @@ Page {
     property var provider
     property int accountId: 0
 
+    // Save needs a Jabber ID (user@domain) and a password; there is no network check
+    readonly property bool canSave: isJabberId(incomingUsernameField.text) && incomingPasswordField.text.length > 0
+
+    function isJabberId(text) {
+        return /^[^@\s\/]+@[^@\s\/]+$/.test(text)
+    }
+
     AccountManager {
         id: accountManager
         onAccountCreated: function(accountId, providerName) {
@@ -129,6 +136,8 @@ Page {
 
             TextField {
                 id: incomingUsernameField
+                objectName: "incomingUsernameField"
+                color: text.length > 0 && !root.isJabberId(text) ? Theme.destructiveColor : Theme.textColor
                 width: parent.width
                 inputMethodHints: Qt.ImhNoAutoUppercase
                 placeholderText: qsTr("Username")
@@ -136,6 +145,7 @@ Page {
 
             TextField {
                 id: incomingPasswordField
+                objectName: "incomingPasswordField"
                 width: parent.width
                 inputMethodHints: Qt.ImhNoPredictiveText
                 echoMode: TextInput.Password
@@ -149,6 +159,7 @@ Page {
             Button {
                 width: parent.width
                 text: qsTr("Save")
+                enabled: root.canSave
                 onClicked: {
                     accountManager.createAccount("jabber")
                 }
