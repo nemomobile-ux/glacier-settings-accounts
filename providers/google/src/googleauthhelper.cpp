@@ -21,7 +21,7 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 
-GoogleAuthHelper::GoogleAuthHelper(QObject *parent)
+GoogleAuthHelper::GoogleAuthHelper(QObject* parent)
     : QObject(parent)
 {
 }
@@ -31,13 +31,13 @@ GoogleAuthHelper::GoogleAuthHelper(QObject *parent)
 // "com.buteo.msyncd.plugin.<profileName>", so account suffixes must use
 // "-<accountId>" rather than ".<accountId>" (a leading digit in the final
 // D-Bus name element is invalid).
-static void createGoogleSyncProfiles(Accounts::Manager &manager,
-                                     Accounts::Account *account,
-                                     int accountId)
+static void createGoogleSyncProfiles(Accounts::Manager& manager,
+    Accounts::Account* account,
+    int accountId)
 {
     struct ProfileSpec {
-        const char *templateName;
-        const char *serviceName;
+        const char* templateName;
+        const char* serviceName;
     };
     static const ProfileSpec specs[] = {
         { "google.Mail", "google-gmail" },
@@ -52,7 +52,7 @@ static void createGoogleSyncProfiles(Accounts::Manager &manager,
         return;
     }
 
-    for (const auto &spec : specs) {
+    for (const auto& spec : specs) {
         const QString templateName = QString::fromLatin1(spec.templateName);
         const QString profileName = templateName + QLatin1Char('-') + QString::number(accountId);
         QFile src(QStringLiteral("/etc/buteo/profiles/sync/") + templateName + QStringLiteral(".xml"));
@@ -89,28 +89,28 @@ static void createGoogleSyncProfiles(Accounts::Manager &manager,
     account->selectService(Accounts::Service());
 
     QDBusInterface iface(QStringLiteral("com.meego.msyncd"),
-                         QStringLiteral("/synchronizer"),
-                         QStringLiteral("com.meego.msyncd"));
+        QStringLiteral("/synchronizer"),
+        QStringLiteral("com.meego.msyncd"));
     if (iface.isValid())
         iface.call(QStringLiteral("createSyncProfileForAccount"), accountId);
 }
 
-QVariantMap GoogleAuthHelper::readConfig(const QString &path) const
+QVariantMap GoogleAuthHelper::readConfig(const QString& path) const
 {
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly))
-        return {};
+        return { };
 
     const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
     if (!doc.isObject())
-        return {};
+        return { };
 
     return doc.object().toVariantMap();
 }
 
-void GoogleAuthHelper::beginSignIn(const QString &clientId,
-                                   const QString &clientSecret,
-                                   const QString &scope)
+void GoogleAuthHelper::beginSignIn(const QString& clientId,
+    const QString& clientSecret,
+    const QString& scope)
 {
     m_clientId = clientId;
     m_clientSecret = clientSecret;
@@ -131,7 +131,7 @@ void GoogleAuthHelper::beginSignIn(const QString &clientId,
         return;
     }
 
-    connect(m_session, &SignOn::AuthSession::response, this, [this](const SignOn::SessionData &sessionData) {
+    connect(m_session, &SignOn::AuthSession::response, this, [this](const SignOn::SessionData& sessionData) {
         const QVariantMap data = sessionData.toMap();
         const QString accessToken = data.value(QStringLiteral("AccessToken")).toString();
         const QString refreshToken = data.value(QStringLiteral("RefreshToken")).toString();
@@ -153,7 +153,7 @@ void GoogleAuthHelper::beginSignIn(const QString &clientId,
         emit signInSucceeded(accessToken, refreshToken);
     });
 
-    connect(m_session, &SignOn::AuthSession::error, this, [this](const SignOn::Error &err) {
+    connect(m_session, &SignOn::AuthSession::error, this, [this](const SignOn::Error& err) {
         qWarning() << "GoogleAuthHelper: signon error" << err.type() << err.message();
         emit signInFailed(err.message());
     });
@@ -176,19 +176,19 @@ void GoogleAuthHelper::beginSignIn(const QString &clientId,
 }
 
 bool GoogleAuthHelper::attachToAccount(int accountId,
-                                       const QString &serviceName,
-                                       const QString &clientId,
-                                       const QString &clientSecret,
-                                       const QString &accessToken,
-                                       const QString &refreshToken)
+    const QString& serviceName,
+    const QString& clientId,
+    const QString& clientSecret,
+    const QString& accessToken,
+    const QString& refreshToken)
 {
     Q_UNUSED(clientId)
     Q_UNUSED(clientSecret)
     Q_UNUSED(accessToken)
     Q_UNUSED(refreshToken)
 
-    Accounts::Manager *manager = new Accounts::Manager(this);
-    Accounts::Account *account = manager->account(accountId);
+    Accounts::Manager* manager = new Accounts::Manager(this);
+    Accounts::Account* account = manager->account(accountId);
     if (!account) {
         qWarning() << "GoogleAuthHelper: attachToAccount: account not found" << accountId;
         return false;
@@ -200,7 +200,7 @@ bool GoogleAuthHelper::attachToAccount(int accountId,
         return false;
     }
 
-    SignOn::Identity *identity = m_identity;
+    SignOn::Identity* identity = m_identity;
     if (!identity) {
         quint32 credentialsId = account->credentialsId();
         if (credentialsId != 0)
@@ -230,18 +230,18 @@ bool GoogleAuthHelper::attachToAccount(int accountId,
     connect(identity, &SignOn::Identity::credentialsStored, this, [attach](quint32 id) {
         attach(id);
     });
-    connect(identity, &SignOn::Identity::error, this, [](const SignOn::Error &err) {
+    connect(identity, &SignOn::Identity::error, this, [](const SignOn::Error& err) {
         qWarning() << "GoogleAuthHelper: identity store error" << err.type() << err.message();
     });
     return true;
 }
 
 bool GoogleAuthHelper::storeTokens(int accountId,
-                                   const QString &serviceName,
-                                   const QString &clientId,
-                                   const QString &clientSecret,
-                                   const QString &accessToken,
-                                   const QString &refreshToken)
+    const QString& serviceName,
+    const QString& clientId,
+    const QString& clientSecret,
+    const QString& accessToken,
+    const QString& refreshToken)
 {
     Q_UNUSED(clientId)
     Q_UNUSED(clientSecret)
@@ -251,7 +251,7 @@ bool GoogleAuthHelper::storeTokens(int accountId,
                << "hasRefresh=" << !refreshToken.isEmpty() << "hasAccess=" << !accessToken.isEmpty();
 
     Accounts::Manager manager;
-    Accounts::Account *account = manager.account(accountId);
+    Accounts::Account* account = manager.account(accountId);
     if (!account) {
         qWarning() << "GoogleAuthHelper: account not found" << accountId;
         return false;
@@ -272,7 +272,7 @@ bool GoogleAuthHelper::storeTokens(int accountId,
         account->selectService(service);
     }
 
-    SignOn::Identity *identity = nullptr;
+    SignOn::Identity* identity = nullptr;
     if (credentialsId != 0)
         identity = SignOn::Identity::existingIdentity(credentialsId, this);
 
@@ -292,54 +292,54 @@ bool GoogleAuthHelper::storeTokens(int accountId,
     }
 
     QObject::connect(identity, &SignOn::Identity::credentialsStored, this,
-                     [this, account, service, accountId, clientId, clientSecret,
-                      accessToken, refreshToken](quint32 id) {
-        qWarning() << "GoogleAuthHelper: credentials stored, id=" << id << "accountId=" << accountId;
-        account->selectService(service);
-        account->setCredentialsId(id);
-        account->selectService(Accounts::Service());
-        account->setCredentialsId(id);
-        account->syncAndBlock();
+        [this, account, service, accountId, clientId, clientSecret,
+            accessToken, refreshToken](quint32 id) {
+            qWarning() << "GoogleAuthHelper: credentials stored, id=" << id << "accountId=" << accountId;
+            account->selectService(service);
+            account->setCredentialsId(id);
+            account->selectService(Accounts::Service());
+            account->setCredentialsId(id);
+            account->syncAndBlock();
 
-        createGoogleSyncProfiles(*account->manager(), account, accountId);
+            createGoogleSyncProfiles(*account->manager(), account, accountId);
 
-        if (accessToken.isEmpty() || refreshToken.isEmpty())
-            return;
+            if (accessToken.isEmpty() || refreshToken.isEmpty())
+                return;
 
-        // Seed the signon oauth2 plugin token store so QMF IMAP/SMTP
-        // (glacier-gsync mail credentials plugin) can refresh tokens
-        // without launching signon-ui.
-        SignOn::Identity *stored = SignOn::Identity::existingIdentity(id, this);
-        if (!stored)
-            return;
-        SignOn::AuthSessionP session = stored->createSession(QStringLiteral("oauth2"));
-        if (!session)
-            return;
-        QVariantMap provided;
-        provided[QStringLiteral("AccessToken")] = accessToken;
-        provided[QStringLiteral("RefreshToken")] = refreshToken;
-        provided[QStringLiteral("ExpiresIn")] = 3600;
+            // Seed the signon oauth2 plugin token store so QMF IMAP/SMTP
+            // (glacier-gsync mail credentials plugin) can refresh tokens
+            // without launching signon-ui.
+            SignOn::Identity* stored = SignOn::Identity::existingIdentity(id, this);
+            if (!stored)
+                return;
+            SignOn::AuthSessionP session = stored->createSession(QStringLiteral("oauth2"));
+            if (!session)
+                return;
+            QVariantMap provided;
+            provided[QStringLiteral("AccessToken")] = accessToken;
+            provided[QStringLiteral("RefreshToken")] = refreshToken;
+            provided[QStringLiteral("ExpiresIn")] = 3600;
 
-        QVariantMap params;
-        params[QStringLiteral("Host")] = QStringLiteral("accounts.google.com");
-        params[QStringLiteral("AuthPath")] = QStringLiteral("o/oauth2/auth?access_type=offline");
-        params[QStringLiteral("TokenPath")] = QStringLiteral("o/oauth2/token");
-        params[QStringLiteral("RedirectUri")] = QStringLiteral("http://127.0.0.1");
-        params[QStringLiteral("ResponseType")] = QStringLiteral("code");
-        params[QStringLiteral("ClientId")] = clientId;
-        params[QStringLiteral("ClientSecret")] = clientSecret;
-        params[QStringLiteral("ProvidedTokens")] = provided;
-        params[QStringLiteral("UiPolicy")] = static_cast<int>(SignOn::NoUserInteractionPolicy);
+            QVariantMap params;
+            params[QStringLiteral("Host")] = QStringLiteral("accounts.google.com");
+            params[QStringLiteral("AuthPath")] = QStringLiteral("o/oauth2/auth?access_type=offline");
+            params[QStringLiteral("TokenPath")] = QStringLiteral("o/oauth2/token");
+            params[QStringLiteral("RedirectUri")] = QStringLiteral("http://127.0.0.1");
+            params[QStringLiteral("ResponseType")] = QStringLiteral("code");
+            params[QStringLiteral("ClientId")] = clientId;
+            params[QStringLiteral("ClientSecret")] = clientSecret;
+            params[QStringLiteral("ProvidedTokens")] = provided;
+            params[QStringLiteral("UiPolicy")] = static_cast<int>(SignOn::NoUserInteractionPolicy);
 
-        connect(session, &SignOn::AuthSession::response, this, [](const SignOn::SessionData &) {
-            qWarning() << "GoogleAuthHelper: signon oauth2 tokens seeded";
+            connect(session, &SignOn::AuthSession::response, this, [](const SignOn::SessionData&) {
+                qWarning() << "GoogleAuthHelper: signon oauth2 tokens seeded";
+            });
+            connect(session, &SignOn::AuthSession::error, this, [](const SignOn::Error& err) {
+                qWarning() << "GoogleAuthHelper: signon oauth2 seed error" << err.type() << err.message();
+            });
+            session->process(SignOn::SessionData(params), QStringLiteral("web_server"));
         });
-        connect(session, &SignOn::AuthSession::error, this, [](const SignOn::Error &err) {
-            qWarning() << "GoogleAuthHelper: signon oauth2 seed error" << err.type() << err.message();
-        });
-        session->process(SignOn::SessionData(params), QStringLiteral("web_server"));
-    });
-    QObject::connect(identity, &SignOn::Identity::error, this, [](const SignOn::Error &err) {
+    QObject::connect(identity, &SignOn::Identity::error, this, [](const SignOn::Error& err) {
         qWarning() << "GoogleAuthHelper: identity error" << err.type() << err.message();
     });
 
