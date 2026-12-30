@@ -10,9 +10,11 @@ jobs:
     uses: nemomobile-ux/.github/.github/workflows/build-test.yml@v2
     with:
       package: glacier-settings-accounts
-      # Only the tests need Qt Quick Test and its QML modules
+      # Only the tests need Qt Quick Test and its QML modules. Glacier.Accounts needs accounts-qt6, libsignon-qt6 and
+      # Qt Xml; the 0.1.2 package does not list them yet.
       extra-packages: >-
-        cmake(Qt6QuickTest) qt6-declarative-imports
+        cmake(Qt6QuickTest) qt6-declarative-imports cmake(Qt6DBus) cmake(Qt6Xml)
+        pkgconfig(accounts-qt6) pkgconfig(libsignon-qt6)
       plain: |
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON
         cmake --build build
