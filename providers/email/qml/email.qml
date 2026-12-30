@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2013 Jolla Ltd. <robin.burchell@jollamobile.com>
+ * Copyright (C) 2017-2026 Chupligin Sergey <neochapay@gmail.com>
  *
  * You may use this file under the terms of the BSD license as follows:
  *
@@ -33,8 +34,7 @@ import QtQuick
 import Nemo
 import Nemo.Controls
 
-import org.nemomobile.accounts 1.0
-import org.nemomobile.signon 1.0
+import Glacier.Accounts 1.0
 
 Page {
     id: root
@@ -44,61 +44,90 @@ Page {
         showBackButton: true
     }
 
+    property var accountModel
+    property var provider
     property int accountId: 0
-    property Provider provider
 
-    property string name: provider.displayName
-    property string iconSource: provider.iconName
-
-    property string __defaultServiceName: provider.serviceNames[0]
-    property bool __isNewAccount: accountId == 0
+    property string __defaultServiceName: (provider && provider.serviceNames && provider.serviceNames.length > 0)
+                                           ? provider.serviceNames[0] : "email"
 
     property bool smtpUsernameEdited: false
     property bool smtpPasswordEdited: false
 
-    width: parent.width;
-    height: parent.height;
+    AccountManager {
+        id: accountManager
+        onAccountCreated: function(accountId, providerName) {
+            if (providerName !== "email") {
+                return
+            }
+            root.accountId = accountId
+            newAccount.identifier = accountId
+            applyAccount()
+        }
+    }
 
-    property Account account: Account {
+    Account {
+        id: newAccount
         identifier: root.accountId
-        providerName: root.accountId != 0 ? "" : provider.name
 
         onStatusChanged: {
-            if (status === Account.Initialized && !root.__isNewAccount) {
-                incomingUsernameField.text = account.displayName // we save the username in the display name.
-                identity.identifier = account.identityIdentifier(root.__defaultServiceName) // if zero, will create new identity.
-            } else if (status === Account.Synced) {
-                // success
-                root.accountId = account.identifier
+            if (status === Account.Synced) {
+                accountSaved()
             } else if (status === Account.Error) {
-                // XXX display "error" dialog?
-                console.log("Generic email provider account error:", errorMessage)
-                root.reject()
+                console.log("Email account error:", errorMessage)
             }
         }
     }
 
-    property Identity identity: Identity {
-        identifier: root.accountId ? account.identityIdentifier(root.__defaultServiceName) : 0
-        identifierPending: root.accountId != 0
-
-        onStatusChanged: {
-            if (status === Identity.Initialized) {
-                incomingUsernameField.text = userName
-                incomingPasswordField.text = secret
-            } else if (status === Identity.Synced) {
-                account.displayName = incomingUsernameField.text
-                for (var i in provider.serviceNames) {
-                    account.enableWithService(provider.serviceNames[i])
-                    account.setIdentityIdentifier(identity.identifier, provider.serviceNames[i])
-                }
-                account.sync()
-            } else if (status === Identity.Error) {
-                // XXX display "error" dialog?
-                console.log("Generic email provider identity error:", errorMessage)
-                root.reject()
-            }
+    function accountSaved() {
+        if (pageStack.depth > 2) {
+            pageStack.pop()
+            pageStack.pop()
+        } else {
+            pageStack.pop()
         }
+    }
+
+    function applyAccount() {
+        var serviceName = __defaultServiceName
+
+        newAccount.displayName = incomingUsernameField.text
+        newAccount.enabled = true
+        newAccount.enableWithService(serviceName)
+
+        newAccount.setConfigurationValue("", "emailaddress", incomingUsernameField.text)
+        newAccount.setConfigurationValue(serviceName, "type", "8")
+        newAccount.setConfigurationValue(serviceName, "emailaddress", incomingUsernameField.text)
+        newAccount.setConfigurationValue(serviceName, "fullName", nameField.text)
+
+        if (serverType.currentIndex === 0) {
+            newAccount.setConfigurationValue(serviceName, "imap4/password", incomingPasswordField.text)
+            newAccount.setConfigurationValue(serviceName, "imap4/username", incomingUsernameField.text)
+            newAccount.setConfigurationValue(serviceName, "imap4/server", incomingServerField.text)
+            newAccount.setConfigurationValue(serviceName, "imap4/port", incomingPortField.text)
+            newAccount.setConfigurationValue(serviceName, "imap4/encryption", incomingSecureConnection.currentIndex)
+            newAccount.setConfigurationValue(serviceName, "imap4/pushCapable", 0)
+            newAccount.setConfigurationValue(serviceName, "imap4/checkInterval", 0)
+            newAccount.setConfigurationValue(serviceName, "imap4/servicetype", "source")
+        } else {
+            newAccount.setConfigurationValue(serviceName, "pop3/password", incomingPasswordField.text)
+            newAccount.setConfigurationValue(serviceName, "pop3/username", incomingUsernameField.text)
+            newAccount.setConfigurationValue(serviceName, "pop3/server", incomingServerField.text)
+            newAccount.setConfigurationValue(serviceName, "pop3/port", incomingPortField.text)
+            newAccount.setConfigurationValue(serviceName, "pop3/encryption", incomingSecureConnection.currentIndex)
+            newAccount.setConfigurationValue(serviceName, "pop3/servicetype", "source")
+        }
+
+        newAccount.setConfigurationValue(serviceName, "smtp/smtppassword", smtpPasswordField.text)
+        newAccount.setConfigurationValue(serviceName, "smtp/smtpusername", smtpUsernameField.text)
+        newAccount.setConfigurationValue(serviceName, "smtp/address", smtpUsernameField.text)
+        newAccount.setConfigurationValue(serviceName, "smtp/server", smtpServerField.text)
+        newAccount.setConfigurationValue(serviceName, "smtp/port", smtpPortField.text)
+        newAccount.setConfigurationValue(serviceName, "smtp/encryption", smtpSecureConnection.currentIndex)
+        newAccount.setConfigurationValue(serviceName, "smtp/authentication", smtpAuthentication.currentIndex)
+        newAccount.setConfigurationValue(serviceName, "smtp/servicetype", "sink")
+
+        newAccount.sync()
     }
 
     Flickable {
@@ -120,23 +149,29 @@ Page {
 
                 Image {
                     id: icon
-                    width: 64
-                    height: 64
+                    width: Theme.itemHeightSmall
+                    height: Theme.itemHeightSmall
                     anchors.verticalCenter: parent.verticalCenter
-                    source: root.iconSource
+                    source: provider && provider.iconName ? provider.iconName : "image://theme/envelope-o"
                 }
                 Label {
                     anchors.left: icon.right
                     anchors.leftMargin: Theme.itemSpacingMedium
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.name
+                    text: provider && provider.displayName ? provider.displayName : qsTr("Email")
                 }
+            }
+
+            TextField {
+                id: nameField
+                width: parent.width
+                placeholderText: qsTr("Your name")
             }
 
             GlacierRoller {
                 id: serverType
                 label: qsTr("Incoming server type")
-                width:  parent.width
+                width: parent.width
 
                 model: ListModel {
                     ListElement { name: qsTr("IMAP4") }
@@ -152,16 +187,15 @@ Page {
                         font.bold: (serverType.activated && serverType.currentIndex === index)
                     }
                 }
-
             }
 
             TextField {
                 id: incomingUsernameField
                 width: parent.width
-                inputMethodHints: Qt.ImhNoAutoUppercase
-                placeholderText: qsTr("Incoming server username")
+                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhEmailCharactersOnly
+                placeholderText: qsTr("Email address")
                 onTextChanged: {
-                    if(!smtpUsernameEdited) {
+                    if (!smtpUsernameEdited) {
                         smtpUsernameField.text = text
                     }
                 }
@@ -172,9 +206,9 @@ Page {
                 width: parent.width
                 inputMethodHints: Qt.ImhNoPredictiveText
                 echoMode: TextInput.Password
-                placeholderText: qsTr("Incoming server password")
+                placeholderText: qsTr("Password")
                 onTextChanged: {
-                    if(!smtpPasswordEdited) {
+                    if (!smtpPasswordEdited) {
                         smtpPasswordField.text = text
                     }
                 }
@@ -183,14 +217,14 @@ Page {
             TextField {
                 id: incomingServerField
                 width: parent.width
-                inputMethodHints: Qt.ImhNoAutoUppercase
+                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly
                 placeholderText: qsTr("Incoming server address")
             }
 
             GlacierRoller {
                 id: incomingSecureConnection
                 label: qsTr("Secure connection")
-                width:  parent.width
+                width: parent.width
 
                 model: ListModel {
                     ListElement { name: qsTr("None") }
@@ -207,9 +241,7 @@ Page {
                         font.bold: (incomingSecureConnection.activated && incomingSecureConnection.currentIndex === index)
                     }
                 }
-
             }
-
 
             TextField {
                 id: incomingPortField
@@ -221,15 +253,12 @@ Page {
             TextField {
                 id: smtpUsernameField
                 width: parent.width
-                inputMethodHints: Qt.ImhNoAutoUppercase
+                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhEmailCharactersOnly
                 placeholderText: qsTr("Outgoing server username")
-
-                //solution for faster input, since most accounts have same credentials for
-                //username and password
-                //this can go away if we get a initial page for username/password, depends on design
                 onTextChanged: {
-                    if(focus)
+                    if (focus) {
                         smtpUsernameEdited = true
+                    }
                 }
             }
 
@@ -240,22 +269,23 @@ Page {
                 echoMode: TextInput.Password
                 placeholderText: qsTr("Outgoing server password")
                 onTextChanged: {
-                    if(focus)
+                    if (focus) {
                         smtpPasswordEdited = true
+                    }
                 }
             }
 
             TextField {
                 id: smtpServerField
                 width: parent.width
-                inputMethodHints: Qt.ImhNoAutoUppercase
+                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly
                 placeholderText: qsTr("Outgoing server address")
             }
 
             GlacierRoller  {
                 id: smtpSecureConnection
                 label: qsTr("Secure connection")
-                width:  parent.width
+                width: parent.width
 
                 model: ListModel {
                     ListElement { name: qsTr("None") }
@@ -273,7 +303,6 @@ Page {
                         font.bold: (smtpSecureConnection.activated && smtpSecureConnection.currentIndex === index)
                     }
                 }
-
             }
 
             TextField {
@@ -283,10 +312,10 @@ Page {
                 placeholderText: qsTr("Outgoing server port")
             }
 
-
             GlacierRoller {
                 id: smtpAuthentication
                 label: qsTr("Authentication")
+                width: parent.width
 
                 model: ListModel {
                     ListElement { name: qsTr("None") }
@@ -303,80 +332,15 @@ Page {
                         font.bold: (smtpAuthentication.activated && smtpAuthentication.currentIndex === index)
                     }
                 }
-
             }
 
             Button {
                 width: parent.width
                 text: qsTr("Save")
                 onClicked: {
-                    accepted()
+                    accountManager.createAccount("email")
                 }
             }
-
         }
-    }
-
-//    onAccepted: {
-    function accepted() {
-        identity.userName = incomingUsernameField.text
-        identity.secret = incomingPasswordField.text
-        //change to username depending on the design
-        account.setConfigurationValue("emailaddress", incomingUsernameField.text, __defaultServiceName)
-
-        //this should go to the service file
-        account.setConfigurationValue("type", "8", __defaultServiceName)
-
-        if(serverType.currentIndex == 0) {
-            account.setConfigurationValue("imap4/password", incomingPasswordField.text, __defaultServiceName)
-            account.setConfigurationValue("imap4/username", incomingUsernameField.text, __defaultServiceName)
-            account.setConfigurationValue("imap4/server", incomingServerField.text, __defaultServiceName)
-            account.setConfigurationValue("imap4/port", incomingPortField.text, __defaultServiceName)
-            account.setConfigurationValue("imap4/encryption", incomingSecureConnection.currentIndex, __defaultServiceName)
-            account.setConfigurationValue("imap4/pushCapable", 0, __defaultServiceName)
-            account.setConfigurationValue("imap4/checkInterval", 0, __defaultServiceName)
-            account.setConfigurationValue("imap4/servicetype", "source", __defaultServiceName)
-        }
-        else {
-            account.setConfigurationValue("pop3/password", incomingPasswordField.text, __defaultServiceName)
-            account.setConfigurationValue("pop3/username", incomingUsernameField.text, __defaultServiceName)
-            account.setConfigurationValue("pop3/server", incomingServerField.text, __defaultServiceName)
-            account.setConfigurationValue("pop3/port", incomingPortField.text, __defaultServiceName)
-            account.setConfigurationValue("pop3/encryption", incomingSecureConnection.currentIndex, __defaultServiceName)
-            account.setConfigurationValue("pop3/servicetype", "source", __defaultServiceName)
-        }
-
-        account.setConfigurationValue("smtp/smtppassword", smtpPasswordField.text, __defaultServiceName)
-        account.setConfigurationValue("smtp/smtpusername", smtpUsernameField.text, __defaultServiceName)
-        //change to username depending on the design
-        account.setConfigurationValue("smtp/address", smtpUsernameField.text, __defaultServiceName)
-        account.setConfigurationValue("smtp/server", smtpServerField.text, __defaultServiceName)
-        account.setConfigurationValue("smtp/port", smtpPortField.text, __defaultServiceName)
-        account.setConfigurationValue("smtp/encryption", smtpSecureConnection.currentIndex, __defaultServiceName)
-        account.setConfigurationValue("smtp/authentication", smtpAuthentication.currentIndex, __defaultServiceName)
-        account.setConfigurationValue("smtp/servicetype", "sink", __defaultServiceName)
-
-        identity.sync()
-
-                    if (stackView) { stackView.pop() }
-                    if (stackView) { stackView.pop() }
-    }
-
-    function reject() {
-        // if this is a new account, delete the account
-        if (root.accountId === 0) {
-            if (identity.status === Identity.Initialized) {
-                identity.remove()
-            }
-            if (account.status === Account.Initialized) {
-                account.remove()
-            }
-        }
-
-
-                    if (stackView) { stackView.pop() }
-                    if (stackView) { stackView.pop() }
-
     }
 }
-
