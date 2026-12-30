@@ -1,0 +1,12 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(Qt6 COMPONENTS Core DBus Qml Xml)
+find_dependency(PkgConfig)
+
+pkg_check_modules(ACCOUNTSQT REQUIRED accounts-qt6 IMPORTED_TARGET)
+pkg_check_modules(SIGNONQT REQUIRED libsignon-qt6 IMPORTED_TARGET)
+
+include("${CMAKE_CURRENT_LIST_DIR}/GlacierAccountsTargets.cmake")
+
+check_required_components(GlacierAccounts)

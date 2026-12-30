@@ -1,0 +1,40 @@
+/****************************************************************************************
+* SPDX-FileCopyrightText: 2013 - 2023 Jolla Ltd.
+* SPDX-FileCopyrightText: 2025 Jolla Mobile Ltd
+*
+* SPDX-License-Identifier: BSD-3-Clause
+****************************************************************************************/
+
+/*!
+    \qmltype AccountProviderPicker
+    \inherits ListView
+    \ingroup sailfish-accounts
+    \inqmlmodule Sailfish.Accounts
+
+    \brief A list of selectable account providers
+
+    The AccountProviderPicker type provides a UI element which allows selection
+    of account providers.
+*/
+
+/*!
+    \qmlsignal AccountProviderPicker::providerSelected(int index, string providerName)
+
+    This signal is emitted by the list view when the user
+    selects an account provider.  The \a index is the index into
+    the ProviderModel corresponding to the account provider selected
+    by the user, and the \a providerName is the name of the provider.
+*/
+
+/*!
+    \qmlproperty list AccountProviderPicker::serviceFilter
+
+    Controls the providers that are listed. This is a list of strings of the services
+    that must be supported by the listed providers.
+
+    For example, if the serviceFilter is ["e-mail", "IM"], then only providers with
+    "e-mail" or "IM" services will be included. The service string comparison is case-insensitive.
+
+    If the serviceFilter is an empty string, then all providers are included in the model regardless
+    of their supported services. This is the default value.
+*/
