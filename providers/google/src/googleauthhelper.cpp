@@ -99,11 +99,11 @@ QVariantMap GoogleAuthHelper::readConfig(const QString& path) const
 {
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly))
-        return { };
+        return QVariantMap();
 
     const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
     if (!doc.isObject())
-        return { };
+        return QVariantMap();
 
     return doc.object().toVariantMap();
 }
