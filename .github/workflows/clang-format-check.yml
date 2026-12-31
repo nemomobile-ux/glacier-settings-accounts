@@ -8,3 +8,6 @@ on:
 jobs:
   clang-format:
     uses: nemomobile-ux/.github/.github/workflows/clang-format.yml@v1
+    with:
+      # Glacier.Accounts came with its history from glacier-components-accounts and keeps its own style
+      exclude: ":(exclude)glacier-accounts"
