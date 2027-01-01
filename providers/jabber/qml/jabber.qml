@@ -33,8 +33,7 @@ import QtQuick
 import Nemo
 import Nemo.Controls
 
-import org.nemomobile.accounts 1.0
-import org.nemomobile.signon 1.0
+import Glacier.Accounts 1.0
 
 Page {
     id: root
@@ -44,56 +43,55 @@ Page {
         showBackButton: true
     }
 
-
+    property var accountModel
+    property var provider
     property int accountId: 0
-    property Provider provider
 
-    property string name: provider.displayName
-    property string iconSource: provider.iconName
+    AccountManager {
+        id: accountManager
+        onAccountCreated: function(accountId, providerName) {
+            if (providerName !== "jabber") {
+                return
+            }
+            root.accountId = accountId
+            newAccount.identifier = accountId
+            applyAccount()
+        }
+    }
 
-    property string __defaultServiceName: provider.serviceNames[0]
-    property bool __isNewAccount: accountId == 0
-
-    property Account account: Account {
+    Account {
+        id: newAccount
         identifier: root.accountId
-        providerName: root.accountId != 0 ? "" : provider.name
 
         onStatusChanged: {
-            if (status === Account.Initialized && !root.__isNewAccount) {
-                incomingUsernameField.text = account.displayName // we save the username in the display name.
-                identity.identifier = account.identityIdentifier(root.__defaultServiceName) // if zero, will create new identity.
-            } else if (status === Account.Synced) {
-                // success
-                root.accountId = account.identifier
+            if (status === Account.Synced) {
+                accountSaved()
             } else if (status === Account.Error) {
-                // XXX display "error" dialog?
-                console.log("Jabber provider account error:", errorMessage)
-                root.reject()
+                console.log("Jabber account error:", errorMessage)
             }
         }
     }
 
-    property Identity identity: Identity {
-        identifier: root.accountId ? account.identityIdentifier(root.__defaultServiceName) : 0
-        identifierPending: root.accountId != 0
-
-        onStatusChanged: {
-            if (status === Identity.Initialized) {
-                incomingUsernameField.text = userName
-                incomingPasswordField.text = secret
-            } else if (status === Identity.Synced) {
-                account.displayName = incomingUsernameField.text
-                for (var i in provider.serviceNames) {
-                    account.enableWithService(provider.serviceNames[i])
-                    account.setIdentityIdentifier(identity.identifier, provider.serviceNames[i])
-                }
-                account.sync()
-            } else if (status === Identity.Error) {
-                // XXX display "error" dialog?
-                console.log("Jabber provider identity error:", errorMessage)
-                root.reject()
-            }
+    function accountSaved() {
+        if (pageStack.depth > 2) {
+            pageStack.pop()
+            pageStack.pop()
+        } else {
+            pageStack.pop()
         }
+    }
+
+    // As the email page: the user name is the display name, the credentials are settings of each service
+    function applyAccount() {
+        newAccount.displayName = incomingUsernameField.text
+        newAccount.enabled = true
+        var serviceNames = provider && provider.serviceNames ? provider.serviceNames : ["jabber"]
+        for (var i = 0; i < serviceNames.length; i++) {
+            newAccount.enableWithService(serviceNames[i])
+            newAccount.setConfigurationValue(serviceNames[i], "username", incomingUsernameField.text)
+            newAccount.setConfigurationValue(serviceNames[i], "password", incomingPasswordField.text)
+        }
+        newAccount.sync()
     }
 
     Flickable {
@@ -116,16 +114,16 @@ Page {
 
                 Image {
                     id: icon
-                    width: 64
-                    height: 64
+                    width: Theme.itemHeightSmall
+                    height: Theme.itemHeightSmall
                     anchors.verticalCenter: parent.verticalCenter
-                    source: root.iconSource
+                    source: provider && provider.iconName ? provider.iconName : ""
                 }
                 Label {
                     anchors.left: icon.right
                     anchors.leftMargin: Theme.itemSpacingMedium
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.name
+                    text: provider && provider.displayName ? provider.displayName : qsTr("Jabber")
                 }
             }
 
@@ -152,39 +150,9 @@ Page {
                 width: parent.width
                 text: qsTr("Save")
                 onClicked: {
-                    accepted();
+                    accountManager.createAccount("jabber")
                 }
             }
-
         }
     }
-
-    function accepted() {
-        identity.userName = incomingUsernameField.text
-        identity.secret = incomingPasswordField.text
-
-        identity.sync()
-
-        if (stackView) { stackView.pop() }
-        if (stackView) { stackView.pop() }
-
-    }
-
-    function reject() {
-        // if this is a new account, delete the account
-        if (root.accountId === 0) {
-            if (identity.status === Identity.Initialized) {
-                identity.remove()
-            }
-            if (account.status === Account.Initialized) {
-                account.remove()
-            }
-        }
-
-        if (stackView) { stackView.pop() }
-        if (stackView) { stackView.pop() }
-    }
-
-
 }
-
