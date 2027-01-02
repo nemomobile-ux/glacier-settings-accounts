@@ -54,6 +54,23 @@ Page {
     property bool smtpUsernameEdited: false
     property bool smtpPasswordEdited: false
 
+    // Save needs the required fields filled and well formed; there is no network check
+    readonly property bool canSave: isEmailAddress(incomingUsernameField.text) && incomingPasswordField.text.length > 0
+                                    && isHostName(incomingServerField.text) && isPort(incomingPortField.text)
+                                    && isHostName(smtpServerField.text) && isPort(smtpPortField.text)
+
+    function isEmailAddress(text) {
+        return /^[^@\s]+@[^@\s]+\.[^@\s.]+$/.test(text)
+    }
+
+    function isHostName(text) {
+        return /^[^\s\/:@]+$/.test(text)
+    }
+
+    function isPort(text) {
+        return /^[0-9]+$/.test(text) && Number(text) > 0 && Number(text) < 65536
+    }
+
     AccountManager {
         id: accountManager
         onAccountCreated: function(accountId, providerName) {
@@ -192,6 +209,8 @@ Page {
 
             TextField {
                 id: incomingUsernameField
+                objectName: "incomingUsernameField"
+                color: text.length > 0 && !root.isEmailAddress(text) ? Theme.destructiveColor : Theme.textColor
                 width: parent.width
                 inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhEmailCharactersOnly
                 placeholderText: qsTr("Email address")
@@ -204,6 +223,7 @@ Page {
 
             TextField {
                 id: incomingPasswordField
+                objectName: "incomingPasswordField"
                 width: parent.width
                 inputMethodHints: Qt.ImhNoPredictiveText
                 echoMode: TextInput.Password
@@ -217,6 +237,8 @@ Page {
 
             TextField {
                 id: incomingServerField
+                objectName: "incomingServerField"
+                color: text.length > 0 && !root.isHostName(text) ? Theme.destructiveColor : Theme.textColor
                 width: parent.width
                 inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly
                 placeholderText: qsTr("Incoming server address")
@@ -246,6 +268,8 @@ Page {
 
             TextField {
                 id: incomingPortField
+                objectName: "incomingPortField"
+                color: text.length > 0 && !root.isPort(text) ? Theme.destructiveColor : Theme.textColor
                 width: parent.width
                 inputMethodHints: Qt.ImhDigitsOnly
                 placeholderText: qsTr("Incoming server port")
@@ -278,6 +302,8 @@ Page {
 
             TextField {
                 id: smtpServerField
+                objectName: "smtpServerField"
+                color: text.length > 0 && !root.isHostName(text) ? Theme.destructiveColor : Theme.textColor
                 width: parent.width
                 inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly
                 placeholderText: qsTr("Outgoing server address")
@@ -308,6 +334,8 @@ Page {
 
             TextField {
                 id: smtpPortField
+                objectName: "smtpPortField"
+                color: text.length > 0 && !root.isPort(text) ? Theme.destructiveColor : Theme.textColor
                 width: parent.width
                 inputMethodHints: Qt.ImhDigitsOnly
                 placeholderText: qsTr("Outgoing server port")
@@ -338,6 +366,7 @@ Page {
             Button {
                 width: parent.width
                 text: qsTr("Save")
+                enabled: root.canSave
                 onClicked: {
                     accountManager.createAccount("email")
                 }
